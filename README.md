@@ -1,83 +1,150 @@
-<p align="center">
-  <a href="https://go.clerk.com/e3UDpP4" target="_blank" rel="noopener noreferrer">
-   <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./public/light-logo.png">
-      <img src="./public/dark-logo.png" height="64">
-    </picture>
-  </a>
-  <br />
-</p>
-<div align="center">
-  <h1>
-    Next.js Clerk auth starter template
-  </h1>
-  <a href="https://www.npmjs.com/package/@clerk/clerk-js">
-    <img alt="" src="https://img.shields.io/npm/dm/@clerk/clerk-js" />
-  </a>
-  <a href="https://clerk.com/discord">
-    <img alt="Discord" src="https://img.shields.io/discord/856971667393609759?color=7389D8&label&logo=discord&logoColor=ffffff" />
-  </a>
-  <a href="https://x.com/clerk">
-    <img alt="Follow on X" src="https://img.shields.io/twitter/url.svg?label=%40clerk&style=social&url=https%3A%2F%2Fx.com%2Fclerk" />
-  </a>
-  <br />
-  <br />
-  <img alt="Clerk Hero Image" src="public/og.png">
-</div>
+# ClinicFlow — Multi-tenant Clinic Management SaaS (Thailand)
 
-## Introduction
+ClinicFlow is a multi-tenant clinic management SaaS for the Thai market: patient
+registration (HN + เลขบัตรประชาชน), appointments, EMR encounters with ICD-10
+diagnoses and prescriptions, THB billing with **VAT 7%**, inventory, and
+dashboard analytics — with PDPA-aware consent tracking and a full audit trail.
 
-Clerk is a developer-first authentication and user management solution. It provides pre-built React components and hooks for sign-in, sign-up, user profile, and organization management. Clerk is designed to be easy to use and customize, and can be dropped into any React or Next.js application.
+> **Language note:** The product UI is in Thai (labels in `lib/labels.ts`), while
+> the codebase, comments, and this documentation are in English.
 
-This template allows you to get started with Clerk and Next.js (App Router) in a matter of minutes, and demonstrates features of Clerk such as:
+## Features
 
-- Fully functional auth flow with sign-in, sign-up, and a protected page
-- Customized Clerk components with Tailwind CSS
-- Hooks for accessing user data and authentication state
-- Organizations for multi-tenant applications
+| Module | Highlights |
+| --- | --- |
+| **Patients** | HN auto-numbering (`HN-#####`), Thai national ID validation (13 digits, masked everywhere), PDPA marketing-consent capture per channel, search + archive/restore |
+| **Appointments** | Per-provider overlap detection, statuses (WAITING / IN_ROOM / COMPLETED / CANCELLED / NO_SHOW), day & status filters, link-to-encounter on chart |
+| **EMR encounters** | Chief complaint, vitals, ICD-10 diagnosis codes (uppercased), prescription list with dosage/frequency/duration, follow-up date; completing marks the linked appointment COMPLETED |
+| **Billing** | Tax invoices `INV-YYYYMM-###` per clinic, line items, discount before VAT, **server-side VAT 7% totals**, payment (PromptPay QR / cash / card / transfer) and void actions, overdue tracking |
+| **Inventory** | Categories (ยา/เวชภัณฑ์/วัสดุ/อื่นๆ), lot + expiry, low-stock thresholds, **absolute** stock adjustments with reason, expiring-within-90-days warnings |
+| **Dashboard** | Revenue by day, appointment mix, top diagnoses, low stock; per-page KPIs (outstanding balance, today's queue, Rx count) |
+| **Settings** | Tenant profile, staff roster, latest audit entries |
 
-## Demo
+Every mutation writes an audit entry (actor, action, timestamp) viewable under
+**Settings → บันทึกการตรวจสอบ**.
 
-A hosted demo of this example is available at https://clerk-nextjs-app-router.vercel.app/
+## Demo mode vs Clerk mode
 
-## Deploy
+The app has **one build-time switch** for authentication (see `lib/clerk.ts`):
 
-Easily deploy the template to Vercel with the button below. You will need to set the required environment variables in the Vercel dashboard.
+- **Demo mode (default, zero setup)** — build/run **without** Clerk keys. All
+  requests use a seeded demo session: clinic `sukhumvit`
+  (คลินิกสุขภาพสุขุมวิท) with actor `พญ.อริสา เชนวานิช` (ADMIN). Data is
+  in-memory and reseeds on every boot — perfect for local exploration, CI, and
+  screenshots.
+- **Clerk mode (production)** — set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` +
+  `CLERK_SECRET_KEY` **in the environment used for `next build`** (the public
+  key is inlined at build time). Requests then resolve the clinic from the
+  signed-in user's Clerk Organization.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fclerk%2Fnextjs-auth-starter-template&project-name=nextjs-clerk&repository-name=nextjs-with-clerk&demo-title=Next.js+Clerk+Template&demo-description=A+Next.js+application+pre-configured+to+authenticate+users+with+Clerk.&demo-url=https%3A%2F%2Fnextjs-auth-starter-template-kit.vercel.app%2F&demo-image=%2F%2Fraw.githubusercontent.com%2Fclerk%2Fnextjs-auth-starter-template%2Frefs%2Fheads%2Fmain%2Fpublic%2Fog.png&products=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22clerk%22%2C%22productSlug%22%3A%22clerk%22%2C%22protocol%22%3A%22authentication%22%2C%22group%22%3A%22%22%7D%5D)
+Check which mode a running build is in: `GET /api/health` → `authMode:
+"demo" | "clerk"`.
 
-## Running the template
+## Getting started
+
+Requirements: **Node 22+** and **pnpm 10.33.4** (`corepack enable` picks it up
+from `package.json` → `packageManager`).
 
 ```bash
-git clone https://github.com/clerk/clerk-nextjs-demo-app-router
+pnpm install          # install dependencies
+pnpm dev              # demo mode dev server → http://localhost:3000
 ```
 
-To run the example locally, you need to:
+Sign in (if you add Clerk keys): the app redirects to `/sign-in` and back to
+`/dashboard`.
 
-1. Sign up for a Clerk account at [https://clerk.com](https://go.clerk.com/31bREJU).
-2. Go to the [Clerk dashboard](https://go.clerk.com/4I5LXFj) and create an application.
-3. Set the required Clerk environment variables as shown in [the example `env` file](./.env.example).
-4. Go to "Organization Settings" in your sidebar and enable Organizations
-5. `pnpm install` the required dependencies.
-6. `pnpm run dev` to launch the development server.
+### Enable Clerk (production auth)
 
-## Learn more
+1. Create an application at [dashboard.clerk.com](https://dashboard.clerk.com).
+2. Enable **Organizations** in Clerk (clinic = organization = tenant).
+3. Copy keys into `.env.local` (see `.env.example`):
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+   - `CLERK_SECRET_KEY`
+4. Restart `pnpm dev` (or rebuild) — the app now runs in Clerk mode.
 
-To learn more about Clerk and Next.js, check out the following resources:
+## Scripts
 
-- [Quickstart: Get started with Next.js and Clerk](https://go.clerk.com/vgWhQ7B)
-- [Clerk Documentation](https://go.clerk.com/aNiTioa)
-- [Next.js Documentation](https://nextjs.org/docs)
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Dev server (Turbopack) — demo mode unless Clerk keys are set |
+| `pnpm build` | Production build (`next build`) |
+| `pnpm start` | Serve the production build |
+| `pnpm lint` | ESLint 9 flat config (`eslint-config-next`) |
+| `pnpm type-check` | `tsc --noEmit` |
 
-## Found an issue or have feedback?
+## Tech stack
 
-If you have found an issue with this repo or have feedback, please join our Discord and create a new thread inside of our [support](https://clerk.com/discord) channel.
+- **Next.js 16** (App Router, Turbopack, async `params`/`searchParams`) +
+  **React 19** + **TypeScript 5.9**
+- **Tailwind CSS 4** (PostCSS plugin, no config file — tokens in CSS)
+- **Clerk 7** for auth + organizations (optional; demo mode otherwise)
+- **Zero external services**: the domain layer is an in-memory, per-boot
+  seeded store (`lib/domain/store.ts`) with a typed interface designed to swap
+  to **PostgreSQL + Prisma** later — see `docs/ARCHITECTURE.md` for the
+  migration path and the original specs in `docs/specs/`.
 
-If it's a quick fix, such as a misspelled word or a broken link, feel free to skip creating a thread.
-Go ahead and create a [pull request](https://github.com/clerk/clerk-nextjs-demo-app-router/pulls) with the solution. :rocket:
+## Project layout
 
-## Connect with us
+```
+app/
+  api/            REST API routes (patients, appointments, encounters,
+                  invoices (+pay/void), inventory, stats, health)
+  dashboard/      Thai-UI pages: overview, patients (+[id]), appointments,
+                  encounters, billing (+[id] tax invoice), inventory, settings
+  components/     UI kit, forms, action controls, client panel wrappers
+lib/
+  domain/         types, errors, in-memory store (all business rules)
+  api.ts          JSON envelope helpers + withApi() rate limiting
+  session.ts      demo/Clerk session resolution
+  clerk.ts        build-time Clerk availability flag
+  validate.ts     request body validation helpers (throw BadRequest)
+  format.ts       THB/VAT/date/age/Thai-ID-mask formatters (client-safe)
+  labels.ts       Thai labels for statuses, types, categories
+docs/
+  ARCHITECTURE.md tenancy, billing, PDPA, time conventions, migration path
+  specs/          original uploaded spec documents (read-only reference)
+  workflows/      CI workflow (ci.yml) — copy to .github/workflows/ to activate
+```
 
-You can discuss ideas and meet others from the community in our [Discord](https://clerk.com/discord).
+## API conventions
 
-You can also follow [@clerk on X](https://x.com/clerk) for updates.
+All API routes under `/api/*` (except `/api/health`) require a session and
+return a uniform envelope:
+
+```jsonc
+// success
+{ "ok": true, "data": { /* ... */ } }
+// failure
+{ "ok": false, "error": { "message": "…", "status": 422 } }
+```
+
+Domain errors map to HTTP statuses: `NotFound` → 404, `Conflict` → 409
+(overlap, pay-when-paid, …), `BadRequest` → 400 (validation),
+`DomainError` → 422, anything else → 500. Rate limits per actor: reads
+300/min, writes 60/min (`lib/rate-limit.ts`).
+
+## CI
+
+CI runs on push/PR to `main` (and `genspark_ai_developer`): install with a
+frozen lockfile → type-check → lint → keyless demo-mode build (Node 22,
+pnpm 10.33.4).
+
+The workflow file lives at [`docs/workflows/ci.yml`](docs/workflows/ci.yml)
+because the automation token that publishes this branch (a GitHub App
+installation token) lacks the `workflows` permission required to create
+`.github/workflows/*`. Activating CI is a one-step move for a repo owner:
+
+```bash
+mkdir -p .github/workflows && cp docs/workflows/ci.yml .github/workflows/ci.yml
+git add .github/workflows/ci.yml
+git commit -m "ci: activate GitHub Actions workflow"
+git push
+```
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — tenancy model, session
+  resolution, UTC convention, billing math, PDPA handling, Prisma migration path
+- [`docs/specs/`](docs/specs/) — the two uploaded specification documents this
+  implementation was derived from (CI/CD pipeline spec + tech stack/architecture
+  spec, kept verbatim as reference)
