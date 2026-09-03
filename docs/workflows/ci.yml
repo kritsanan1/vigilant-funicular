@@ -1,0 +1,54 @@
+# ClinicFlow CI — adapted from docs/specs/ci-cd-pipeline.md §1.1 for this
+# single Next.js app (the spec's 8-job matrix targets a NestJS monorepo with
+# apps/api, apps/web, apps/mobile; this repo is one app, so install once and
+# run type-check -> lint -> build sequentially in a single job).
+#
+# The build runs WITHOUT Clerk keys on purpose: NEXT_PUBLIC_* keys are inlined
+# at build time (lib/clerk.ts), so a keyless build produces the hermetic
+# demo-mode app (lib/session.ts) — no secrets needed in CI.
+name: CI
+
+on:
+  push:
+    branches: [main, genspark_ai_developer]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.33.4"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  verify:
+    name: Type-check, lint & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript type check
+        run: pnpm type-check
+
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Build application (demo mode, no Clerk keys)
+        run: pnpm build

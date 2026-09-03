@@ -1,12 +1,8 @@
+import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
-import { ui } from "@clerk/ui";
-import type { Appearance } from "@clerk/ui";
-import "./globals.css";
-import Script from "next/script";
 import localFont from "next/font/local";
-import { templateMetadata } from "./_template/content/metadata";
-
-export const metadata = templateMetadata;
+import { CLERK_CLIENT_ENABLED } from "@/lib/clerk";
+import "./globals.css";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -18,39 +14,34 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
 });
 
-/**
- * This object can be customized to change Clerk's built-in appearance. To learn more: https://clerk.com/docs/customization/overview
- */
-const clerkAppearanceObject = {
-  cssLayerName: "clerk",
-  variables: { colorPrimary: "#000000" },
-  elements: {
-    socialButtonsBlockButton:
-      "bg-white border-gray-200 hover:bg-transparent hover:border-black text-gray-600 hover:text-black",
-    socialButtonsBlockButtonText: "font-semibold",
-    formButtonReset:
-      "bg-white border border-solid border-gray-200 hover:bg-transparent hover:border-black text-gray-500 hover:text-black",
-    membersPageInviteButton:
-      "bg-black border border-black border-solid hover:bg-white hover:text-black",
-    card: "bg-[#fafafa]",
+export const metadata: Metadata = {
+  title: {
+    default: "ClinicFlow — ระบบบริหารคลินิกครบวงจร",
+    template: "%s · ClinicFlow",
   },
-} satisfies Appearance;
+  description:
+    "Clinic Management SaaS สำหรับคลินิกไทย: ผู้ป่วย นัดหมาย ซิสเต็ม EMR ใบแจ้งหนี้ VAT 7% คลังยา และรายงานรายได้ — รองรับ PDPA และบริหารหลายคลินิกในระบบเดียว",
+};
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <ClerkProvider ui={ui} appearance={clerkAppearanceObject}>
-        <body className={`min-h-screen flex flex-col antialiased`}>
-          {children}
-        </body>
-      </ClerkProvider>
+  const body = (
+    <body className="min-h-screen bg-white text-gray-900 antialiased">
+      {children}
+    </body>
+  );
 
-      <Script src="https://cdn.jsdelivr.net/npm/prismjs@1/components/prism-core.min.js" />
-      <Script src="https://cdn.jsdelivr.net/npm/prismjs@1/plugins/autoloader/prism-autoloader.min.js" />
+  return (
+    <html lang="th" className={`${geistSans.variable} ${geistMono.variable}`}>
+      {/*
+        ClerkProvider is only rendered when the app was built with Clerk keys.
+        Without keys the app runs in demo mode (lib/session.ts) so it stays
+        fully browsable in sandboxes and local dev.
+      */}
+      {CLERK_CLIENT_ENABLED ? <ClerkProvider>{body}</ClerkProvider> : body}
     </html>
   );
 }
